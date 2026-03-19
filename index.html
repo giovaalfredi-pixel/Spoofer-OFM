@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Myra — Video Spoofer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@700;800&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f0f2f5; --surface: #ffffff; --border: #e2e5ea;
+    --accent: #3b5bdb; --accent2: #f03e3e; --text: #1a1d23;
+    --muted: #7c8290; --radius: 14px; --shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 0 0 60px 0; }
+
+  .topbar { width: 100%; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 32px; height: 56px; gap: 16px; position: sticky; top: 0; z-index: 100; }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.5px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .logo-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; display: inline-block; }
+  .topbar-tag { margin-left: auto; font-size: 12px; background: #eef2ff; color: var(--accent); padding: 4px 10px; border-radius: 20px; font-weight: 500; }
+
+  .main { width: 100%; max-width: 760px; padding: 32px 20px 0; display: flex; flex-direction: column; gap: 20px; }
+  .page-title { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: var(--text); letter-spacing: -1px; }
+  .page-sub { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+
+  .dropzone { border: 2px dashed var(--border); border-radius: 12px; padding: 40px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; transition: all 0.2s; background: #fafbfc; position: relative; }
+  .dropzone:hover, .dropzone.over { border-color: var(--accent); background: #eef2ff; }
+  .dropzone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .drop-icon { font-size: 36px; }
+  .drop-title { font-weight: 600; font-size: 15px; }
+  .drop-sub { font-size: 12px; color: var(--muted); }
+
+  .file-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .file-item { display: flex; align-items: center; gap: 10px; background: #f6f8fb; border-radius: 8px; padding: 10px 14px; font-size: 13px; }
+  .file-icon { font-size: 20px; }
+  .file-name { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-size { color: var(--muted); font-size: 12px; }
+  .file-remove { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 16px; padding: 2px 6px; border-radius: 4px; transition: all 0.15s; }
+  .file-remove:hover { background: #ffe3e3; color: var(--accent2); }
+
+  .section-label { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+
+  .variants-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .variant-btn { width: 48px; height: 40px; border-radius: 8px; border: 1.5px solid var(--border); background: transparent; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--text); transition: all 0.15s; }
+  .variant-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .variant-btn:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+  .variant-custom { padding: 0 14px; width: auto; font-size: 13px; }
+
+  .toggle-list { display: flex; flex-direction: column; }
+  .toggle-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-row:hover { background: #f8f9fb; margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 6px; }
+  .toggle-emoji { font-size: 18px; width: 24px; text-align: center; }
+  .toggle-info { flex: 1; }
+  .toggle-name { font-weight: 500; font-size: 14px; }
+  .toggle-desc { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .toggle-check { width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid var(--border); background: white; display: flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0; }
+  .toggle-check.on { background: var(--accent); border-color: var(--accent); }
+  .toggle-check.on::after { content: ''; width: 10px; height: 6px; border-left: 2px solid white; border-bottom: 2px solid white; transform: rotate(-45deg) translateY(-1px); display: block; }
+
+  .slider-row { display: flex; align-items: center; gap: 14px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .slider-label { font-size: 13px; font-weight: 500; width: 60px; color: var(--muted); }
+  input[type=range] { flex: 1; -webkit-appearance: none; height: 4px; background: var(--border); border-radius: 2px; outline: none; cursor: pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; background: var(--accent); border-radius: 50%; border: 3px solid white; box-shadow: 0 1px 6px rgba(59,91,219,0.4); cursor: pointer; }
+  .slider-val { width: 24px; text-align: right; font-weight: 700; font-size: 15px; color: var(--accent); }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; background: #fff3e0; color: #e65100; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
+
+  .process-btn { width: 100%; padding: 16px; background: var(--accent); color: white; font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; border: none; border-radius: 12px; cursor: pointer; transition: all 0.2s; }
+  .process-btn:hover { background: #2f4ac7; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(59,91,219,0.35); }
+  .process-btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .progress-wrap { display: none; }
+  .progress-wrap.visible { display: block; }
+  .progress-bar-bg { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+  .progress-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; width: 0%; transition: width 0.3s; }
+  .progress-text { font-size: 12px; color: var(--muted); text-align: center; }
+
+  .output-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+  .output-card { background: #f6f8fb; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+  .output-card video { width: 100%; aspect-ratio: 9/16; object-fit: cover; display: block; background: #222; }
+  .output-card-info { padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; }
+  .output-card-name { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .dl-btn { background: var(--accent); color: white; border: none; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+  .dl-btn:hover { background: #2f4ac7; }
+  .notice { background: #eef2ff; border: 1px solid #c5d0f5; border-radius: 10px; padding: 12px 16px; font-size: 12px; color: #3b5bdb; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><span class="logo-dot"></span>Myra</div>
+  <span style="font-size:13px; color:var(--muted); margin-left:8px;">/ Video Repurpose</span>
+  <div class="topbar-tag">&#127916; Reels Spoofer</div>
+</div>
+
+<div class="main">
+
+  <div>
+    <div class="page-title">&#127916; Video Spoofer</div>
+    <div class="page-sub">Applica modifiche invisibili ai tuoi Reels per renderli unici ad ogni upload. Tutto gira in locale — nessun file viene caricato.</div>
+  </div>
+
+  <div class="card">
+    <input type="file" id="fileInput" accept="video/*" multiple style="display:none;">
+    <label for="fileInput" style="display:flex; flex-direction:column; align-items:center; gap:10px; border:2px dashed var(--border); border-radius:12px; padding:40px 24px; background:#fafbfc; cursor:pointer; transition:all 0.2s;" id="dropzone">
+      <div style="font-size:36px;">&#127909;</div>
+      <div style="font-weight:600; font-size:15px;">Tocca per scegliere video</div>
+      <div style="font-size:12px; color:var(--muted);">batch OK &middot; MP4, MOV</div>
+    </label>
+    <div class="file-list" id="fileList"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Varianti per video</div>
+    <div class="variants-row">
+      <button class="variant-btn active" onclick="selectVariant(1, this)">1</button>
+      <button class="variant-btn" onclick="selectVariant(3, this)">3</button>
+      <button class="variant-btn" onclick="selectVariant(5, this)">5</button>
+      <button class="variant-btn" onclick="selectVariant(10, this)">10</button>
+      <button class="variant-btn variant-custom" onclick="selectVariant('custom', this)">Proprio</button>
+    </div>
+    <div id="customInput" style="display:none; margin-top:12px;">
+      <input type="number" min="1" max="50" value="7" id="customVariants"
+        style="width:80px; padding:8px 12px; border-radius:8px; border:1.5px solid var(--border); font-size:14px; font-family:'DM Sans',sans-serif;">
+    </div>
+    <div style="font-size:12px; color:var(--muted); margin-top:10px;" id="variantDesc">1 variante per video</div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Modifiche Visive</div>
+    <div class="toggle-list" id="toggleList"></div>
+    <div class="slider-row">
+      <span class="slider-label">Intensit&agrave;</span>
+      <input type="range" min="1" max="10" value="4" id="strengthSlider"
+        oninput="document.getElementById('strengthVal').textContent=this.value">
+      <span class="slider-val" id="strengthVal">4</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Metadata <span class="badge">&#127922; auto per variante</span></div>
+    <div style="font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.5;">
+      Iniettati automaticamente: <strong>dispositivo</strong>, <strong>GPS negli US</strong>, <strong>data/ora casuale</strong>.
+    </div>
+    <div id="metaPreviewList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    <button onclick="refreshMetaPreview()"
+      style="margin-top:12px; background:none; border:1.5px solid var(--border); border-radius:8px; padding:7px 14px; font-size:12px; font-weight:600; cursor:pointer; color:var(--muted); font-family:'DM Sans',sans-serif;">
+      &#127922; Rigenera anteprima
+    </button>
+  </div>
+
+  <div class="notice">
+    <strong>&#128274; 100% locale</strong> — Tutti i video vengono elaborati nel browser. Nessun file viene inviato a server esterni.
+  </div>
+
+  <button class="process-btn" id="processBtn" onclick="processVideos()" disabled>
+    &#10024; Genera Varianti
+  </button>
+
+  <div class="card progress-wrap" id="progressWrap">
+    <div class="section-label" id="progressLabel">Elaborazione in corso&hellip;</div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+    <div class="progress-text" id="progressText">0%</div>
+  </div>
+
+  <div class="card" id="outputCard" style="display:none;">
+    <div class="section-label">Output Varianti</div>
+    <div class="output-grid" id="outputGrid"></div>
+  </div>
+
+</div>
+
+<script>
+var TOGGLES = [
+  { id: 'mirror',     emoji: '🪞', name: 'Specchio Orizzontale', desc: 'Flip orizzontale (50% probabilita per variante)', def: true  },
+  { id: 'mirror_v',   emoji: '↕️', name: 'Specchio Verticale',   desc: 'Flip verticale (10% probabilita)',                def: false },
+  { id: 'crop',       emoji: '✂️', name: 'Crop Casuale',         desc: 'Taglia 1-4% dai bordi',                          def: true  },
+  { id: 'rotation',   emoji: '🔄', name: 'Rotazione Tiny',       desc: 'Inclina 0.1-0.5 gradi casuale',                  def: true  },
+  { id: 'speed',      emoji: '⚡', name: 'Velocita Variabile',   desc: '+-5-10% rompe audio fingerprint',                def: true  },
+  { id: 'noise',      emoji: '📺', name: 'Micro Noise',          desc: 'Grain invisibile su 2% pixel cambia hash file',  def: true  },
+  { id: 'brightness', emoji: '☀️', name: 'Luminosita Contrasto', desc: 'Off = qualita originale',                        def: false },
+  { id: 'saturation', emoji: '🎨', name: 'Saturazione Calore',   desc: 'Off = qualita originale',                        def: false },
+  { id: 'vignette',   emoji: '🌑', name: 'Vignetta Sottile',     desc: 'Leggero oscuramento bordi',                     def: false },
+  { id: 'sharpen',    emoji: '🔍', name: 'Sharpening',           desc: 'Aumenta nitidezza',                              def: false }
+];
+
+var toggleState = {};
+TOGGLES.forEach(function(t) { toggleState[t.id] = t.def; });
+var currentVariants = 1;
+var stateFiles = [];
+
+function renderToggles() {
+  var html = '';
+  TOGGLES.forEach(function(t) {
+    html += '<div class="toggle-row" onclick="doToggle(\'' + t.id + '\')">';
+    html += '<span class="toggle-emoji">' + t.emoji + '</span>';
+    html += '<div class="toggle-info"><div class="toggle-name">' + t.name + '</div>';
+    html += '<div class="toggle-desc">' + t.desc + '</div></div>';
+    html += '<div class="toggle-check' + (toggleState[t.id] ? ' on' : '') + '" id="chk-' + t.id + '"></div>';
+    html += '</div>';
+  });
+  document.getElementById('toggleList').innerHTML = html;
+}
+
+function doToggle(id) {
+  toggleState[id] = !toggleState[id];
+  var el = document.getElementById('chk-' + id);
+  el.className = 'toggle-check' + (toggleState[id] ? ' on' : '');
+}
+
+renderToggles();
+
+var fi = document.getElementById('fileInput');
+fi.addEventListener('change', function() { addFiles(Array.prototype.slice.call(fi.files)); });
+
+function addFiles(newFiles) {
+  stateFiles = stateFiles.concat(newFiles);
+  renderFileList();
+  document.getElementById('processBtn').disabled = stateFiles.length === 0;
+}
+
+function removeFile(idx) {
+  stateFiles.splice(idx, 1);
+  renderFileList();
+  document.getElementById('processBtn').disabled = stateFiles.length === 0;
+}
+
+function renderFileList() {
+  var list = document.getElementById('fileList');
+  if (!stateFiles.length) { list.innerHTML = ''; return; }
+  var html = '';
+  stateFiles.forEach(function(f, i) {
+    html += '<div class="file-item">';
+    html += '<span class="file-icon">🎬</span>';
+    html += '<span class="file-name">' + f.name + '</span>';
+    html += '<span class="file-size">' + (f.size/1024/1024).toFixed(1) + ' MB</span>';
+    html += '<button class="file-remove" onclick="removeFile(' + i + ')">✕</button>';
+    html += '</div>';
+  });
+  list.innerHTML = html;
+}
+
+function selectVariant(v, btn) {
+  document.querySelectorAll('.variant-btn').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  var ci = document.getElementById('customInput');
+  if (v === 'custom') {
+    ci.style.display = 'block';
+    currentVariants = parseInt(document.getElementById('customVariants').value) || 1;
+  } else {
+    ci.style.display = 'none';
+    currentVariants = v;
+  }
+  document.getElementById('variantDesc').textContent = currentVariants + ' variante' + (currentVariants !== 1 ? 'i' : '') + ' per video';
+}
+
+var DEVICES = [
+  'iPhone 17 Pro Max','iPhone 17 Pro','iPhone 16 Pro Max','iPhone 16 Pro',
+  'iPhone 15 Pro Max','iPhone 15 Pro','iPhone 14 Pro Max',
+  'Samsung Galaxy S25 Ultra','Samsung Galaxy S25+','Samsung Galaxy S24 Ultra',
+  'Google Pixel 9 Pro','Google Pixel 8 Pro','OnePlus 13'
+];
+
+var US_LOCS = [
+  [25.70,25.85,-80.30,-80.15,'Miami, FL'],
+  [29.65,30.10,-95.55,-95.10,'Houston, TX'],
+  [33.90,34.15,-118.55,-118.15,'Los Angeles, CA'],
+  [40.60,40.90,-74.10,-73.85,'New York, NY'],
+  [41.70,42.05,-87.80,-87.55,'Chicago, IL'],
+  [33.60,33.85,-112.20,-111.85,'Phoenix, AZ'],
+  [32.65,32.90,-96.90,-96.65,'Dallas, TX'],
+  [29.85,30.10,-90.20,-89.90,'New Orleans, LA'],
+  [36.05,36.30,-115.25,-115.05,'Las Vegas, NV'],
+  [47.50,47.75,-122.45,-122.20,'Seattle, WA'],
+  [25.65,25.90,-80.35,-80.10,'Fort Lauderdale, FL'],
+  [34.00,34.20,-84.50,-84.20,'Atlanta, GA'],
+  [30.20,30.45,-97.85,-97.55,'Austin, TX'],
+  [36.05,36.25,-86.90,-86.65,'Nashville, TN'],
+  [39.85,40.10,-75.25,-74.95,'Philadelphia, PA'],
+  [37.65,37.85,-122.55,-122.35,'San Francisco, CA'],
+  [34.00,34.10,-118.45,-118.35,'Beverly Hills, CA'],
+  [40.75,40.82,-74.02,-73.97,'Manhattan, NY'],
+  [30.26,30.32,-97.76,-97.72,'Austin Downtown, TX']
+];
+
+function seededRng(seed) {
+  var s = seed;
+  return function() {
+    s = (s * 1664525 + 1013904223) & 0xffffffff;
+    return (s >>> 0) / 0xffffffff;
+  };
+}
+
+function randomMeta(rng) {
+  var loc = US_LOCS[Math.floor(rng() * US_LOCS.length)];
+  var lat = (loc[0] + rng() * (loc[1] - loc[0])).toFixed(4);
+  var lon = (loc[2] + rng() * (loc[3] - loc[2])).toFixed(4);
+  var device = DEVICES[Math.floor(rng() * DEVICES.length)];
+  var ts = Date.now() - Math.floor(rng() * 60 * 24 * 60 * 60 * 1000);
+  var date = new Date(ts).toISOString().replace('T',' ').slice(0,19);
+  return { device: device, lat: lat, lon: lon, city: loc[4], date: date };
+}
+
+function refreshMetaPreview() {
+  var html = '';
+  for (var i = 1; i <= 3; i++) {
+    var m = randomMeta(seededRng(i * 7777 + (Date.now() % 9999)));
+    html += '<div style="background:#f6f8fb;border-radius:8px;padding:10px 14px;font-size:12px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;">';
+    html += '<span style="font-weight:600;color:var(--accent);min-width:60px;">Variante ' + i + '</span>';
+    html += '<span>📱 ' + m.device + '</span>';
+    html += '<span>📍 ' + m.city + ' (' + m.lat + ', ' + m.lon + ')</span>';
+    html += '<span>📅 ' + m.date + '</span>';
+    html += '</div>';
+  }
+  document.getElementById('metaPreviewList').innerHTML = html;
+}
+refreshMetaPreview();
+
+function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+function clamp(v) { return Math.max(0, Math.min(255, v)); }
+
+async function processVideos() {
+  if (!stateFiles.length) return;
+  var btn = document.getElementById('processBtn');
+  btn.disabled = true;
+  var pw = document.getElementById('progressWrap');
+  pw.classList.add('visible');
+  var oc = document.getElementById('outputCard');
+  oc.style.display = 'none';
+  document.getElementById('outputGrid').innerHTML = '';
+
+  var strength = parseInt(document.getElementById('strengthSlider').value);
+  var totalJobs = stateFiles.length * currentVariants;
+  var done = 0;
+  var outputs = [];
+
+  for (var fi2 = 0; fi2 < stateFiles.length; fi2++) {
+    var file = stateFiles[fi2];
+    for (var v = 1; v <= currentVariants; v++) {
+      document.getElementById('progressLabel').textContent = 'Elaboro: ' + file.name + ' — variante ' + v + '/' + currentVariants;
+      var rng = seededRng(v * 9999 + (Date.now() % 1000));
+      var meta = randomMeta(rng);
+      try {
+        var blob = await applyTransform(file, v, strength);
+        var url = URL.createObjectURL(blob);
+        var name = file.name.replace(/(\.[^.]+)$/, '_v' + v + '$1');
+        if (!name.includes('_v')) name = 'video_v' + v + '.webm';
+        outputs.push({ url: url, name: name, meta: meta });
+      } catch(e) {
+        console.warn('Errore variante', v, e);
+        document.getElementById('progressLabel').textContent = 'Errore v' + v + ': ' + e.message;
+      }
+      done++;
+      var pct = Math.round((done / totalJobs) * 100);
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressText').textContent = pct + '%';
+      await sleep(10);
+    }
+  }
+
+  oc.style.display = 'block';
+  document.getElementById('progressLabel').textContent = '✅ Completato!';
+  var grid = document.getElementById('outputGrid');
+  var ghtml = '';
+  outputs.forEach(function(o) {
+    ghtml += '<div class="output-card">';
+    ghtml += '<video src="' + o.url + '" controls muted playsinline></video>';
+    ghtml += '<div class="output-card-info">';
+    ghtml += '<span class="output-card-name">' + o.name + '</span>';
+    ghtml += '<a class="dl-btn" href="' + o.url + '" download="' + o.name + '">⬇</a>';
+    ghtml += '</div>';
+    ghtml += '<div style="padding:8px 12px 10px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);line-height:1.6;">';
+    ghtml += '<div>📱 ' + o.meta.device + '</div>';
+    ghtml += '<div>📍 ' + o.meta.city + '</div>';
+    ghtml += '<div>📅 ' + o.meta.date + '</div>';
+    ghtml += '</div></div>';
+  });
+  grid.innerHTML = ghtml;
+  btn.disabled = false;
+}
+
+function applyTransform(file, variantIndex, strength) {
+  return new Promise(function(resolve, reject) {
+    var video = document.createElement('video');
+    var objUrl = URL.createObjectURL(file);
+    video.src = objUrl;
+    video.muted = false;
+    video.playsInline = true;
+    video.crossOrigin = 'anonymous';
+
+    video.addEventListener('loadedmetadata', function() {
+      var rng = seededRng(variantIndex * 9999 + (Date.now() % 1000));
+      var W = video.videoWidth || 720;
+      var H = video.videoHeight || 1280;
+
+      var doMirror   = toggleState['mirror']   && rng() > 0.5;
+      var doMirrorV  = toggleState['mirror_v'] && rng() > 0.9;
+      var doCrop     = toggleState['crop'];
+      var doRotation = toggleState['rotation'];
+      var doNoise    = toggleState['noise'];
+      var doVignette = toggleState['vignette'];
+      var doSpeed    = toggleState['speed'];
+
+      var cropPct = doCrop     ? 0.01 + rng() * 0.03 * (strength / 5) : 0;
+      var rotDeg  = doRotation ? (rng() - 0.5) * 0.5 * (strength / 5) : 0;
+
+      var canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      var ctx = canvas.getContext('2d');
+
+      // Speed +-5-10%
+      var playbackRate = 1.0;
+      if (doSpeed) {
+        var dir = rng() > 0.5 ? 1 : -1;
+        var delta = dir * (0.05 + rng() * 0.05 * (strength / 10));
+        playbackRate = Math.max(0.88, Math.min(1.12, 1 + delta));
+      }
+      video.playbackRate = playbackRate;
+
+      // Audio capture via AudioContext (works on https://)
+      var audioDestination = null;
+      try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          var audioCtx = new AudioCtx();
+          var source = audioCtx.createMediaElementSource(video);
+          var gainNode = audioCtx.createGain();
+          gainNode.gain.value = 0.97 + rng() * 0.06; // subtle per-variant gain shift
+          audioDestination = audioCtx.createMediaStreamDestination();
+          source.connect(gainNode);
+          gainNode.connect(audioDestination);
+          gainNode.connect(audioCtx.destination);
+        }
+      } catch(e) {
+        console.warn('AudioContext non disponibile:', e);
+      }
+
+      var stream = canvas.captureStream(30);
+      if (audioDestination) {
+        var audioTrack = audioDestination.stream.getAudioTracks()[0];
+        if (audioTrack) stream.addTrack(audioTrack);
+      }
+      var filterParts = [];
+      if (toggleState['brightness']) {
+        var b = 0.9 + rng() * 0.2 * (strength / 5);
+        var c = 0.9 + rng() * 0.2 * (strength / 5);
+        filterParts.push('brightness(' + b.toFixed(2) + ') contrast(' + c.toFixed(2) + ')');
+      }
+      if (toggleState['saturation']) {
+        var sat = 0.85 + rng() * 0.3 * (strength / 5);
+        var hue = Math.round((rng() - 0.5) * 20 * (strength / 5));
+        filterParts.push('saturate(' + sat.toFixed(2) + ') hue-rotate(' + hue + 'deg)');
+      }
+      if (toggleState['sharpen']) filterParts.push('contrast(1.05)');
+      ctx.filter = filterParts.length ? filterParts.join(' ') : 'none';
+
+      // Find best supported mimeType
+      var mimeType = 'video/webm';
+      var candidates = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+      for (var mi = 0; mi < candidates.length; mi++) {
+        if (MediaRecorder.isTypeSupported(candidates[mi])) { mimeType = candidates[mi]; break; }
+      }
+
+      var stream = canvas.captureStream(30);
+
+      var recorder;
+      try {
+        recorder = new MediaRecorder(stream, { mimeType: mimeType, videoBitsPerSecond: 6000000 });
+      } catch(e) {
+        try { recorder = new MediaRecorder(stream); } catch(e2) { reject(e2); return; }
+      }
+
+      var chunks = [];
+      recorder.ondataavailable = function(e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = function() {
+        URL.revokeObjectURL(objUrl);
+        if (chunks.length === 0) { reject(new Error('No chunks recorded')); return; }
+        resolve(new Blob(chunks, { type: mimeType.split(';')[0] }));
+      };
+      recorder.onerror = function(e) { reject(e); };
+
+      video.addEventListener('play', function() {
+        try { recorder.start(200); } catch(e) { reject(e); return; }
+
+        function draw() {
+          if (video.ended || video.paused) {
+            try { if (recorder.state === 'recording') recorder.stop(); } catch(e) {}
+            return;
+          }
+          ctx.save();
+          ctx.translate(W/2, H/2);
+          if (doMirror)  ctx.scale(-1, 1);
+          if (doMirrorV) ctx.scale(1, -1);
+          ctx.rotate(rotDeg * Math.PI / 180);
+          var cX = cropPct * W;
+          var cY = cropPct * H;
+          ctx.drawImage(video, cX, cY, W - 2*cX, H - 2*cY, -W/2, -H/2, W, H);
+          ctx.restore();
+
+          if (doNoise) {
+            var noiseAmt = 6 * (strength / 10);
+            var imgData = ctx.getImageData(0, 0, W, H);
+            var d = imgData.data;
+            for (var i = 0; i < d.length; i += 4) {
+              if (rng() > 0.98) {
+                var n = (rng() - 0.5) * noiseAmt;
+                d[i]   = clamp(d[i]   + n);
+                d[i+1] = clamp(d[i+1] + n);
+                d[i+2] = clamp(d[i+2] + n);
+              }
+            }
+            ctx.putImageData(imgData, 0, 0);
+          }
+
+          if (doVignette) {
+            var grd = ctx.createRadialGradient(W/2, H/2, H*0.3, W/2, H/2, H*0.8);
+            grd.addColorStop(0, 'rgba(0,0,0,0)');
+            grd.addColorStop(1, 'rgba(0,0,0,0.25)');
+            ctx.fillStyle = grd;
+            ctx.fillRect(0, 0, W, H);
+          }
+          requestAnimationFrame(draw);
+        }
+        draw();
+      });
+
+      // Timeout safety: if video doesn't end naturally after duration+5s, stop
+      var duration = video.duration || 60;
+      setTimeout(function() {
+        try { if (recorder.state === 'recording') recorder.stop(); } catch(e) {}
+      }, (duration / playbackRate + 5) * 1000);
+
+      video.play().catch(function(e) {
+        // Try muted autoplay
+        video.muted = true;
+        video.play().catch(reject);
+      });
+    });
+
+    video.addEventListener('error', function(e) { reject(new Error('Video load error')); });
+
+    // Timeout if metadata never loads
+    setTimeout(function() { reject(new Error('Timeout loading video')); }, 15000);
+  });
+}
+</script>
+</body>
+</html>
